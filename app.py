@@ -24,9 +24,16 @@ app.register_blueprint(account_bp)
 app.config["DATABASE"] = os.path.join(
     app.instance_path, "skilltrack.db"
 )
-app.secret_key = os.environ.get(
-    "SECRET_KEY", "dev-key-change-before-deployment"
-)
+secret_key = os.environ.get("SECRET_KEY")
+
+if not secret_key:
+    if os.environ.get("APP_ENV") == "production":
+        raise RuntimeError("SECRET_KEY must be set in production.")
+
+    secret_key = os.urandom(32)
+
+app.secret_key = secret_key
+
 app.config["SESSION_COOKIE_HTTPONLY"] = True
 app.config["SESSION_COOKIE_SAMESITE"] = "Lax"
 
@@ -547,4 +554,7 @@ def history():
 
 
 if __name__ == "__main__":
-    app.run(debug=True, port=5001)
+    app.run(
+        debug=os.environ.get("FLASK_DEBUG", "0") == "1",
+        port=5001
+    )
